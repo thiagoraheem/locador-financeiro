@@ -1,0 +1,103 @@
+Segue a documentação da estrutura de dados e relacionamentos das principais tabelas financeiras do LocadorContext, incluindo Contas a Pagar, Contas a Receber, Lançamentos Financeiros, Transferências e tabelas acessórias:
+
+### tbl_FINLancamentos (Lançamentos Financeiros)
+- CodLancamento (PK)
+- CodEmpresa (FK para tbl_Empresa)
+- CodConta (FK para tbl_Conta, opcional)
+- CodFavorecido (FK para tbl_FINFavorecido)
+- CodCategoria (FK para tbl_FINCategorias)
+- CodFormaPagto (FK para tbl_FINFormaPagamento, opcional)
+- Diversos campos de controle, datas, valores e relacionamento com pagamentos de comissão
+- Relacionamentos:
+  - tbl_FINCategorias (Categoria financeira)
+  - tbl_Conta (Conta bancária)
+  - tbl_Empresa (Empresa)
+  - tbl_FINFavorecido (Favorecido)
+  - tbl_FINFormaPagamento (Forma de pagamento)
+  - tbl_ComissaoPagamento, tbl_CommissionPaymentVendor (Pagamentos de comissão)
+### tbl_FINTransferencia (Transferências)
+- CodTransferencia (PK)
+- CodContaOrigem (FK para tbl_Conta)
+- CodContaDestino (FK para tbl_Conta)
+- CodFavorecido (FK para tbl_FINFavorecido, opcional)
+- Relacionamentos:
+  - tbl_Conta (conta origem e destino)
+  - tbl_FINFavorecido (favorecido, opcional)
+### tbl_FINCategorias (Categorias Financeiras)
+- CodCategoria (PK)
+- DesCategoria (Descrição)
+- flgTipo (Tipo)
+- CodGrupoCategoria (FK para tbl_FINGrupoCategoria, opcional)
+- CodPai (FK para tbl_FINCategorias, categoria pai)
+- idCostCenter (FK para tbl_CostCenters, opcional)
+- idChartsOfAccount (FK para tbl_ChartOfAccounts, opcional)
+- Relacionamentos:
+  - tbl_FINGrupoCategoria (Grupo de categoria)
+  - tbl_CostCenters (Centro de custo)
+  - tbl_ChartOfAccounts (Plano de contas)
+  - tbl_FINLancamentos (Lançamentos financeiros)
+### tbl_CostCenters (Centros de Custos)
+- IdCostCenter (PK)
+- IdCompany (FK para tbl_Empresa)
+- IdCentersManager (FK para tbl_CentersManager)
+- ParentId (FK para tbl_CostCenters, centro pai)
+- IdChartOfAccounts (FK para tbl_ChartOfAccounts, opcional)
+- Relacionamentos:
+  - tbl_Empresa (Empresa)
+  - tbl_CentersManager (Gestor do centro)
+  - tbl_ChartOfAccounts (Plano de contas)
+  - tbl_AccountsPayable, tbl_AccountsReceivable (Contas a pagar/receber)
+  - tbl_FINCategorias (Categorias financeiras)
+### tbl_FINFormaPagamento (Formas de Pagamento)
+- CodFormaPagto (PK)
+- DesFormaPagto (Descrição)
+- FlgAVista (À vista)
+- FlgTransferencia (Transferência)
+- Relacionamentos:
+  - tbl_AccountsPayable, tbl_AccountsReceivable (Contas a pagar/receber)
+  - tbl_FINLancamentos (Lançamentos financeiros)
+  - tbl_FINFormaPagamentoTaxas (Taxas de pagamento)
+### tbl_FINFormaPagamentoTaxas (Taxas de Forma de Pagamento)
+- IdFormaPagamentoTaxas (PK)
+- IdFormaPagamento (FK para tbl_FINFormaPagamento)
+- IdCardType (FK para tbl_FINCardType)
+- PercentAmount (Percentual)
+- NumberOfInstallments (Parcelas)
+- IsInCash (À vista)
+- Relacionamentos:
+  - tbl_FINFormaPagamento (Forma de pagamento)
+  - tbl_FINCardType (Tipo de cartão)
+### tbl_AccountsPayable e tbl_AccountsReceivable
+- Relacionadas a centros de custos, formas de pagamento, categorias, empresa, contas bancárias e lançamentos financeiros
+
+Segue a documentação das estruturas das tabelas acessórias e financeiras complementares:
+
+tbl_ChartOfAccounts (Plano de Contas)
+
+- Chave primária: IdChartOfAccounts
+- Propriedades: IdCompany , ParentId , AccountName , AccountType , IsActive , IsPayable , IdUserCreate , IdUserAlter , DateCreate , DateUpdate
+- Relacionamentos:
+  - Empresa: IdCompanyNavigation (tbl_Empresa)
+  - Pai/Filho: Parent , InverseParent (auto-relacionamento)
+  - Relações com: tbl_AccountsPayable , tbl_AccountsReceivable , tbl_Allocations , tbl_AllocationsReceivable , tbl_CostCenters , tbl_FINCategorias
+tbl_Empresa
+
+- Chave primária: CodEmpresa
+- Propriedades: NomEmpresa , RazaoSocial , Endereco , Logradouro , Bairro , CEP , Municipio , Estado , Telefone , Telefone2 , Email , EmailCadastro , EmailRecibos , WebSite , Slogan , Logotipo , CNPJ , InscEstadual , InscMunicipal , NomRepresentante , CPFRepresentante , FlgPadrao , Settings , DatCadastro , NomUsuario , DatAlteracao , NomUsuarioAlteracao
+- Relacionamentos:
+  - Relações com: tbl_AccountsPayable , tbl_AccountsReceivable , tbl_ArquivoPDF , tbl_Boleto , tbl_Categorias , tbl_ChartOfAccounts , tbl_ClientesEmpresas , tbl_CompanyRepresentatives , tbl_Conta , tbl_CostCenters , tbl_EmpresaTipoLocacao , tbl_Estoque , tbl_FINConciliacaoMensal , tbl_FINLancamentos , tbl_Locacao , tbl_LocacaoContrato , tbl_Orcamento , tbl_Recibo
+tbl_Conta
+
+- Chave primária: idConta
+- Propriedades: CodEmpresa , Banco , Agencia , AgenciaDigito , Conta , ContaDigito , OperacaoConta , Convenio , NomConta , Saldo , TipoPix , ValorPix , FlgContaPadrao , Carteira , VariacaoCarteira , EnableAPI , ConfiguracaoAPI , DatCadastro , NomUsuario , DatAlteracao , NomUsuarioAlteracao
+- Relacionamentos:
+  - Banco: BancoNavigation (tbl_Banco)
+  - Empresa: CodEmpresaNavigation (tbl_Empresa)
+  - Relações com: tbl_AccountsPayable , tbl_AccountsPayablePayment , tbl_AccountsReceivable , tbl_AccountsReceivablePayment , tbl_Boleto , tbl_FINConciliacaoMensal , tbl_FINLancamentos , tbl_FINTransferenciaCodContaDestinoNavigation , tbl_FINTransferenciaCodContaOrigemNavigation , tbl_OfxConciliation , tbl_Recibo , tbl_ReciboMedicao
+tbl_FINFavorecido
+
+- Chave primária: CodFavorecido
+- Propriedades: DesFavorecido , Endereco , Numero , Bairro , CEP , Municipio , Estado , RG , CPF , CNPJ , IE , IM , FlgTipo , Email , Telefone , Comentario , DatCadastro , NomUsuario , CodClienteLocador
+- Relacionamentos:
+  - Relações com: tbl_AccountsPayable , tbl_AccountsReceivable , tbl_FINLancamentos , tbl_FINTransferencia , tbl_Funcionarios
+Essas tabelas complementam a estrutura financeira do LocadorContext, detalhando entidades de empresa, contas bancárias, plano de contas e favorecidos, além de seus relacionamentos com as demais tabelas já documentadas.
