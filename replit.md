@@ -16,13 +16,16 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query (React Query) for server state management
 - **Styling**: Tailwind CSS with shadcn/ui component library
 - **Build Tool**: Vite for development and build process
+- **Theme System**: Dark/Light mode with theme provider and toggle
+- **Responsive Design**: Mobile-first approach with responsive sidebar and optimized components
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript
-- **Database**: PostgreSQL with Drizzle ORM
+- **Database**: PostgreSQL with Drizzle ORM (DatabaseStorage implementation)
 - **Database Provider**: Neon Database (@neondatabase/serverless)
 - **API**: REST API endpoints under `/api` prefix
 - **Development**: Hot reload with Vite integration in development mode
+- **Data Layer**: Replaced in-memory storage with PostgreSQL for persistent data
 
 ## Key Components
 
@@ -102,3 +105,10 @@ Based on the legacy LocadorContext financial system, the database includes:
 - **API Routing**: Express routes prefixed with `/api`
 
 The system is designed for Brazilian financial operations with Portuguese language interface, BRL currency formatting, and integration patterns common in Brazilian business software. The architecture supports multi-company operations and provides comprehensive financial reporting capabilities.
+
+### Recent Changes (January 2025)
+- **Database Integration**: Implemented PostgreSQL database with Drizzle ORM, replacing in-memory storage
+- **Mobile Optimization**: Added responsive design with mobile-first approach
+- **Dark/Light Mode**: Implemented theme system with toggle functionality
+- **Sample Data**: Populated database with realistic financial data including companies, transactions, accounts, and categories
+- **UI Improvements**: Enhanced components with loading states, mobile-optimized layouts, and dark mode support

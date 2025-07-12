@@ -27,6 +27,8 @@ import {
   type InsertPaymentMethod,
   type InsertPayee,
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, gte, lte, desc, asc } from "drizzle-orm";
 
 export interface IStorage {
   // Dashboard
@@ -620,4 +622,382 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  async getDashboardKPIs(companyId: number, startDate: string, endDate: string): Promise<DashboardKPIs> {
+    const transactions = await db
+      .select()
+      .from(financialTransactions)
+      .where(
+        and(
+          eq(financialTransactions.companyId, companyId),
+          gte(financialTransactions.transactionDate, new Date(startDate)),
+          lte(financialTransactions.transactionDate, new Date(endDate))
+        )
+      );
+
+    const totalRevenue = transactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+    const totalExpenses = transactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+    const netProfit = totalRevenue - totalExpenses;
+
+    const pendingTransactions = transactions.filter(t => t.status === 'pending').length;
+
+    return {
+      totalRevenue,
+      totalExpenses,
+      netProfit,
+      pendingTransactions,
+      revenueChange: 5.2, // Mock data - would calculate from previous period
+      expensesChange: -3.1,
+      profitChange: 8.7,
+      pendingChange: -2.5,
+    };
+  }
+
+  async getRecentTransactions(companyId: number, limit: number): Promise<TransactionReport[]> {
+    const transactions = await db
+      .select({
+        id: financialTransactions.id,
+        description: financialTransactions.description,
+        amount: financialTransactions.amount,
+        type: financialTransactions.type,
+        status: financialTransactions.status,
+        transactionDate: financialTransactions.transactionDate,
+        categoryId: financialTransactions.categoryId,
+        accountId: financialTransactions.accountId,
+      })
+      .from(financialTransactions)
+      .where(eq(financialTransactions.companyId, companyId))
+      .orderBy(desc(financialTransactions.transactionDate))
+      .limit(limit);
+
+    return transactions.map(t => ({
+      id: t.id,
+      date: new Date(t.transactionDate).toLocaleDateString('pt-BR'),
+      description: t.description,
+      category: 'Categoria', // Would join with categories table
+      account: 'Conta', // Would join with accounts table
+      amount: parseFloat(t.amount),
+      type: t.type as 'income' | 'expense',
+      status: t.status,
+    }));
+  }
+
+  async getFinancialTransactions(companyId: number, filters?: {
+    startDate?: string;
+    endDate?: string;
+    categoryId?: number;
+    accountId?: number;
+    type?: string;
+    status?: string;
+  }): Promise<FinancialTransaction[]> {
+    let query = db
+      .select()
+      .from(financialTransactions)
+      .where(eq(financialTransactions.companyId, companyId));
+
+    if (filters) {
+      const conditions = [eq(financialTransactions.companyId, companyId)];
+      
+      if (filters.startDate) {
+        conditions.push(gte(financialTransactions.transactionDate, new Date(filters.startDate)));
+      }
+      if (filters.endDate) {
+        conditions.push(lte(financialTransactions.transactionDate, new Date(filters.endDate)));
+      }
+      if (filters.categoryId) {
+        conditions.push(eq(financialTransactions.categoryId, filters.categoryId));
+      }
+      if (filters.accountId) {
+        conditions.push(eq(financialTransactions.accountId, filters.accountId));
+      }
+      if (filters.type) {
+        conditions.push(eq(financialTransactions.type, filters.type));
+      }
+      if (filters.status) {
+        conditions.push(eq(financialTransactions.status, filters.status));
+      }
+
+      query = db.select().from(financialTransactions).where(and(...conditions));
+    }
+
+    return await query;
+  }
+
+  async createFinancialTransaction(transaction: InsertFinancialTransaction): Promise<FinancialTransaction> {
+    const [result] = await db
+      .insert(financialTransactions)
+      .values(transaction)
+      .returning();
+    return result;
+  }
+
+  async updateFinancialTransaction(id: number, transaction: Partial<InsertFinancialTransaction>): Promise<FinancialTransaction> {
+    const [result] = await db
+      .update(financialTransactions)
+      .set(transaction)
+      .where(eq(financialTransactions.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteFinancialTransaction(id: number): Promise<void> {
+    await db
+      .delete(financialTransactions)
+      .where(eq(financialTransactions.id, id));
+  }
+
+  async getCompanies(): Promise<Company[]> {
+    return await db.select().from(companies);
+  }
+
+  async getCompany(id: number): Promise<Company | undefined> {
+    const [result] = await db
+      .select()
+      .from(companies)
+      .where(eq(companies.id, id));
+    return result;
+  }
+
+  async createCompany(company: InsertCompany): Promise<Company> {
+    const [result] = await db
+      .insert(companies)
+      .values(company)
+      .returning();
+    return result;
+  }
+
+  async getBankAccounts(companyId: number): Promise<BankAccount[]> {
+    return await db
+      .select()
+      .from(bankAccounts)
+      .where(eq(bankAccounts.companyId, companyId));
+  }
+
+  async getBankAccount(id: number): Promise<BankAccount | undefined> {
+    const [result] = await db
+      .select()
+      .from(bankAccounts)
+      .where(eq(bankAccounts.id, id));
+    return result;
+  }
+
+  async createBankAccount(account: InsertBankAccount): Promise<BankAccount> {
+    const [result] = await db
+      .insert(bankAccounts)
+      .values(account)
+      .returning();
+    return result;
+  }
+
+  async getFinancialCategories(companyId?: number): Promise<FinancialCategory[]> {
+    return await db.select().from(financialCategories);
+  }
+
+  async getFinancialCategory(id: number): Promise<FinancialCategory | undefined> {
+    const [result] = await db
+      .select()
+      .from(financialCategories)
+      .where(eq(financialCategories.id, id));
+    return result;
+  }
+
+  async createFinancialCategory(category: InsertFinancialCategory): Promise<FinancialCategory> {
+    const [result] = await db
+      .insert(financialCategories)
+      .values(category)
+      .returning();
+    return result;
+  }
+
+  async getCostCenters(companyId: number): Promise<CostCenter[]> {
+    return await db
+      .select()
+      .from(costCenters)
+      .where(eq(costCenters.companyId, companyId));
+  }
+
+  async getCostCenter(id: number): Promise<CostCenter | undefined> {
+    const [result] = await db
+      .select()
+      .from(costCenters)
+      .where(eq(costCenters.id, id));
+    return result;
+  }
+
+  async createCostCenter(costCenter: InsertCostCenter): Promise<CostCenter> {
+    const [result] = await db
+      .insert(costCenters)
+      .values(costCenter)
+      .returning();
+    return result;
+  }
+
+  async getChartOfAccounts(companyId: number): Promise<ChartOfAccount[]> {
+    return await db
+      .select()
+      .from(chartOfAccounts)
+      .where(eq(chartOfAccounts.companyId, companyId));
+  }
+
+  async getChartOfAccount(id: number): Promise<ChartOfAccount | undefined> {
+    const [result] = await db
+      .select()
+      .from(chartOfAccounts)
+      .where(eq(chartOfAccounts.id, id));
+    return result;
+  }
+
+  async createChartOfAccount(account: InsertChartOfAccount): Promise<ChartOfAccount> {
+    const [result] = await db
+      .insert(chartOfAccounts)
+      .values(account)
+      .returning();
+    return result;
+  }
+
+  async getPaymentMethods(): Promise<PaymentMethod[]> {
+    return await db.select().from(paymentMethods);
+  }
+
+  async getPaymentMethod(id: number): Promise<PaymentMethod | undefined> {
+    const [result] = await db
+      .select()
+      .from(paymentMethods)
+      .where(eq(paymentMethods.id, id));
+    return result;
+  }
+
+  async createPaymentMethod(method: InsertPaymentMethod): Promise<PaymentMethod> {
+    const [result] = await db
+      .insert(paymentMethods)
+      .values(method)
+      .returning();
+    return result;
+  }
+
+  async getPayees(): Promise<Payee[]> {
+    return await db.select().from(payees);
+  }
+
+  async getPayee(id: number): Promise<Payee | undefined> {
+    const [result] = await db
+      .select()
+      .from(payees)
+      .where(eq(payees.id, id));
+    return result;
+  }
+
+  async createPayee(payee: InsertPayee): Promise<Payee> {
+    const [result] = await db
+      .insert(payees)
+      .values(payee)
+      .returning();
+    return result;
+  }
+
+  async getAccountStatement(accountId: number, startDate: string, endDate: string): Promise<AccountStatement> {
+    const account = await this.getBankAccount(accountId);
+    if (!account) {
+      throw new Error('Account not found');
+    }
+
+    const transactions = await db
+      .select()
+      .from(financialTransactions)
+      .where(
+        and(
+          eq(financialTransactions.accountId, accountId),
+          gte(financialTransactions.transactionDate, new Date(startDate)),
+          lte(financialTransactions.transactionDate, new Date(endDate))
+        )
+      )
+      .orderBy(asc(financialTransactions.transactionDate));
+
+    const transactionReports: TransactionReport[] = transactions.map(t => ({
+      id: t.id,
+      date: new Date(t.transactionDate).toLocaleDateString('pt-BR'),
+      description: t.description,
+      category: 'Categoria', // Would join with categories table
+      account: account.accountName,
+      amount: parseFloat(t.amount),
+      type: t.type as 'income' | 'expense',
+      status: t.status,
+    }));
+
+    const openingBalance = parseFloat(account.balance || '0') - transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    const closingBalance = parseFloat(account.balance || '0');
+
+    return {
+      accountId: account.id,
+      accountName: account.accountName,
+      transactions: transactionReports,
+      openingBalance,
+      closingBalance,
+      period: {
+        startDate: new Date(startDate).toLocaleDateString('pt-BR'),
+        endDate: new Date(endDate).toLocaleDateString('pt-BR'),
+      },
+    };
+  }
+
+  async getPendingTransactions(companyId: number): Promise<TransactionReport[]> {
+    const transactions = await db
+      .select()
+      .from(financialTransactions)
+      .where(
+        and(
+          eq(financialTransactions.companyId, companyId),
+          eq(financialTransactions.status, 'pending')
+        )
+      )
+      .orderBy(desc(financialTransactions.transactionDate));
+
+    return transactions.map(t => ({
+      id: t.id,
+      date: new Date(t.transactionDate).toLocaleDateString('pt-BR'),
+      description: t.description,
+      category: 'Categoria', // Would join with categories table
+      account: 'Conta', // Would join with accounts table
+      amount: parseFloat(t.amount),
+      type: t.type as 'income' | 'expense',
+      status: t.status,
+    }));
+  }
+
+  async getDailyTransactions(companyId: number, date: string): Promise<TransactionReport[]> {
+    const targetDate = new Date(date);
+    const nextDate = new Date(targetDate);
+    nextDate.setDate(nextDate.getDate() + 1);
+
+    const transactions = await db
+      .select()
+      .from(financialTransactions)
+      .where(
+        and(
+          eq(financialTransactions.companyId, companyId),
+          gte(financialTransactions.transactionDate, targetDate),
+          lte(financialTransactions.transactionDate, nextDate)
+        )
+      )
+      .orderBy(desc(financialTransactions.transactionDate));
+
+    return transactions.map(t => ({
+      id: t.id,
+      date: new Date(t.transactionDate).toLocaleDateString('pt-BR'),
+      description: t.description,
+      category: 'Categoria', // Would join with categories table
+      account: 'Conta', // Would join with accounts table
+      amount: parseFloat(t.amount),
+      type: t.type as 'income' | 'expense',
+      status: t.status,
+    }));
+  }
+}
+
+export const storage = new DatabaseStorage();
