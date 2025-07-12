@@ -44,16 +44,16 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Dashboard Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold mb-2">Dashboard Financeiro</h2>
-          <p className="text-text-secondary">Visão geral das finanças da empresa</p>
+          <h2 className="text-xl sm:text-2xl font-semibold mb-2 text-gray-900 dark:text-white">Dashboard Financeiro</h2>
+          <p className="text-text-secondary text-sm sm:text-base">Visão geral das finanças da empresa</p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="flex items-center space-x-2">
             <Calendar className="h-5 w-5 text-text-secondary" />
             <Select defaultValue="30">
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-full sm:w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -64,7 +64,7 @@ export default function Dashboard() {
               </SelectContent>
             </Select>
           </div>
-          <Button className="bg-primary hover:bg-blue-700">
+          <Button className="bg-primary hover:bg-blue-700 mobile-button">
             <RefreshCw className="h-4 w-4 mr-2" />
             Atualizar
           </Button>
@@ -72,7 +72,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <KPICard
           title="Receita Total"
           value={formatCurrency(kpis?.totalRevenue || 0)}

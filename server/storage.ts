@@ -325,8 +325,20 @@ export class MemStorage implements IStorage {
   async createFinancialTransaction(transaction: InsertFinancialTransaction): Promise<FinancialTransaction> {
     const id = this.currentId++;
     const newTransaction: FinancialTransaction = {
-      ...transaction,
       id,
+      companyId: transaction.companyId,
+      accountId: transaction.accountId || null,
+      payeeId: transaction.payeeId || null,
+      categoryId: transaction.categoryId,
+      paymentMethodId: transaction.paymentMethodId || null,
+      description: transaction.description,
+      amount: transaction.amount,
+      transactionDate: transaction.transactionDate,
+      dueDate: transaction.dueDate || null,
+      status: transaction.status || "pending",
+      type: transaction.type,
+      referenceNumber: transaction.referenceNumber || null,
+      notes: transaction.notes || null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -367,8 +379,12 @@ export class MemStorage implements IStorage {
   async createCompany(company: InsertCompany): Promise<Company> {
     const id = this.currentId++;
     const newCompany: Company = {
-      ...company,
       id,
+      name: company.name,
+      tradeName: company.tradeName || null,
+      cnpj: company.cnpj || null,
+      email: company.email || null,
+      isDefault: company.isDefault || null,
       createdAt: new Date(),
     };
     this.companies.set(id, newCompany);
@@ -386,8 +402,15 @@ export class MemStorage implements IStorage {
   async createBankAccount(account: InsertBankAccount): Promise<BankAccount> {
     const id = this.currentId++;
     const newAccount: BankAccount = {
-      ...account,
       id,
+      companyId: account.companyId,
+      bankCode: account.bankCode,
+      bankName: account.bankName,
+      agency: account.agency,
+      accountNumber: account.accountNumber,
+      accountName: account.accountName,
+      balance: account.balance || null,
+      isDefault: account.isDefault || null,
       createdAt: new Date(),
     };
     this.bankAccounts.set(id, newAccount);
@@ -405,8 +428,14 @@ export class MemStorage implements IStorage {
   async createFinancialCategory(category: InsertFinancialCategory): Promise<FinancialCategory> {
     const id = this.currentId++;
     const newCategory: FinancialCategory = {
-      ...category,
       id,
+      name: category.name,
+      description: category.description || null,
+      type: category.type,
+      parentId: category.parentId || null,
+      costCenterId: category.costCenterId || null,
+      chartAccountId: category.chartAccountId || null,
+      isActive: category.isActive || null,
       createdAt: new Date(),
     };
     this.financialCategories.set(id, newCategory);
@@ -424,8 +453,13 @@ export class MemStorage implements IStorage {
   async createCostCenter(costCenter: InsertCostCenter): Promise<CostCenter> {
     const id = this.currentId++;
     const newCostCenter: CostCenter = {
-      ...costCenter,
       id,
+      companyId: costCenter.companyId,
+      name: costCenter.name,
+      description: costCenter.description || null,
+      parentId: costCenter.parentId || null,
+      managerId: costCenter.managerId || null,
+      isActive: costCenter.isActive || null,
       createdAt: new Date(),
     };
     this.costCenters.set(id, newCostCenter);
@@ -443,8 +477,14 @@ export class MemStorage implements IStorage {
   async createChartOfAccount(account: InsertChartOfAccount): Promise<ChartOfAccount> {
     const id = this.currentId++;
     const newAccount: ChartOfAccount = {
-      ...account,
       id,
+      companyId: account.companyId,
+      accountCode: account.accountCode,
+      accountName: account.accountName,
+      accountType: account.accountType,
+      parentId: account.parentId || null,
+      isActive: account.isActive || null,
+      isPayable: account.isPayable || null,
       createdAt: new Date(),
     };
     this.chartOfAccounts.set(id, newAccount);
@@ -462,8 +502,12 @@ export class MemStorage implements IStorage {
   async createPaymentMethod(method: InsertPaymentMethod): Promise<PaymentMethod> {
     const id = this.currentId++;
     const newMethod: PaymentMethod = {
-      ...method,
       id,
+      name: method.name,
+      description: method.description || null,
+      isCash: method.isCash || null,
+      isTransfer: method.isTransfer || null,
+      isActive: method.isActive || null,
       createdAt: new Date(),
     };
     this.paymentMethods.set(id, newMethod);
@@ -481,8 +525,14 @@ export class MemStorage implements IStorage {
   async createPayee(payee: InsertPayee): Promise<Payee> {
     const id = this.currentId++;
     const newPayee: Payee = {
-      ...payee,
       id,
+      name: payee.name,
+      document: payee.document || null,
+      email: payee.email || null,
+      phone: payee.phone || null,
+      address: payee.address || null,
+      type: payee.type,
+      isActive: payee.isActive || null,
       createdAt: new Date(),
     };
     this.payees.set(id, newPayee);
